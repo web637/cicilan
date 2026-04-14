@@ -3,10 +3,10 @@ let data = [];
 let isAdmin = false;
 
 // ================= ELEMENTS =================
-const loginBtn = document.getElementById("loginBtn");
+const loginBtn  = document.getElementById("loginBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 
-// ================= FIRESTORE REALTIME LISTENER =================
+// ================= LOCAL STORAGE =================
 function loadDataLocal() {
   const saved = localStorage.getItem("cicilanData");
   data = saved ? JSON.parse(saved) : [];
@@ -42,26 +42,24 @@ function renderTable() {
   container.innerHTML = "";
 
   filtered.forEach((item) => {
-    const docId = item.id;
-
+    const docId      = item.id;
     const pembayaran = Array.isArray(item.pembayaran) ? item.pembayaran : [];
     const totalBayar = pembayaran.reduce((a, b) => a + Number(b.nominal || 0), 0);
-    const hargaTotal = Number(item.hargaTotal) || 0;
+    const hargaTotal  = Number(item.hargaTotal) || 0;
     const jumlahCicilan = Number(item.jumlahCicilan) || 0;
-    const sisaBayar = hargaTotal > 0 ? Math.max(0, hargaTotal - totalBayar) : null;
-    const progress = hargaTotal > 0 ? Math.min(100, Math.round((totalBayar / hargaTotal) * 100)) : null;
-    const sudahBayar = pembayaran.length;
+    const sisaBayar   = hargaTotal > 0 ? Math.max(0, hargaTotal - totalBayar) : null;
+    const progress    = hargaTotal > 0 ? Math.min(100, Math.round((totalBayar / hargaTotal) * 100)) : null;
+    const sudahBayar  = pembayaran.length;
     const sisaCicilan = jumlahCicilan > 0 ? Math.max(0, jumlahCicilan - sudahBayar) : null;
-    const isLunas = hargaTotal > 0 && totalBayar >= hargaTotal;
+    const isLunas     = hargaTotal > 0 && totalBayar >= hargaTotal;
 
     const progressHTML = progress !== null ? `
       <div class="progress-wrap">
         <div class="progress-bar">
-          <div class="progress-fill ${isLunas ? 'lunas-fill' : ''}" style="width: ${progress}%"></div>
+          <div class="progress-fill ${isLunas ? 'lunas-fill' : ''}" style="width:${progress}%"></div>
         </div>
         <span class="progress-pct">${progress}%</span>
-      </div>
-    ` : '';
+      </div>` : '';
 
     const sisaHTML = sisaBayar !== null ? `
       <div class="cicilan-meta-row">
@@ -69,8 +67,7 @@ function renderTable() {
           ${isLunas ? '✅ LUNAS' : `Sisa: Rp ${formatRupiah(sisaBayar)}`}
         </span>
         ${sisaCicilan !== null ? `<span class="meta-item">Sisa ${sisaCicilan}x cicilan</span>` : ''}
-      </div>
-    ` : '';
+      </div>` : '';
 
     const cicPerBulan = (hargaTotal > 0 && jumlahCicilan > 0)
       ? `<span class="meta-item">Rp ${formatRupiah(Math.round(hargaTotal / jumlahCicilan))}/bulan</span>` : '';
@@ -112,15 +109,18 @@ function renderTable() {
       ${pembayaran.length > 0 ? `
         <div class="pembayaran-list">
           <div class="pay-header">Riwayat Pembayaran</div>
-          ${pembayaran.map((p, i) => `
-            <div class="pembayaran-row">
-              <span class="pay-num">${i + 1}</span>
-              <span class="pay-tgl">${formatTgl(p.tgl)}</span>
-              <span class="pay-nominal">Rp ${formatRupiah(p.nominal)}</span>
-              ${p.bukti ? `<button class="btn-bukti" onclick="viewImage('${p.bukti}')">📷</button>` : '<span class="no-bukti">-</span>'}
-              ${isAdmin ? `<button class="btn-hapus-bayar" onclick="deleteBayar('${docId}', ${i})">✕</button>` : ''}
-            </div>
-          `).join('')}
+          <div class="pembayaran-rows">
+            ${pembayaran.map((p, i) => `
+              <div class="pembayaran-row">
+                <span class="pay-num">${i + 1}</span>
+                <span class="pay-tgl">${formatTgl(p.tgl)}</span>
+                <span class="pay-nominal">Rp ${formatRupiah(p.nominal)}</span>
+                ${p.bukti
+                  ? `<button class="btn-bukti" onclick="viewImage('${p.bukti}')">📷 Bukti</button>`
+                  : '<span class="no-bukti">-</span>'}
+                ${isAdmin ? `<button class="btn-hapus-bayar" onclick="deleteBayar('${docId}', ${i})">✕</button>` : ''}
+              </div>`).join('')}
+          </div>
         </div>
       ` : `<div class="no-bayar">Belum ada pembayaran</div>`}
     `;
@@ -129,6 +129,9 @@ function renderTable() {
   });
 
   renderSummary();
+
+  // Aktifkan animasi masuk kartu (dari index.html)
+  if (typeof window.observeItems === 'function') window.observeItems();
 }
 
 // ================= SUMMARY =================
@@ -136,18 +139,18 @@ function renderSummary() {
   const row = document.getElementById("summaryRow");
   if (!row) return;
 
-  const totalItem = data.length;
+  const totalItem     = data.length;
   const totalTerbayar = data.reduce((sum, item) => {
     const p = Array.isArray(item.pembayaran) ? item.pembayaran : [];
     return sum + p.reduce((a, b) => a + Number(b.nominal || 0), 0);
   }, 0);
-  const totalTagihan = data.reduce((sum, item) => sum + (Number(item.hargaTotal) || 0), 0);
-  const lunas = data.filter(item => {
+  const totalTagihan  = data.reduce((sum, item) => sum + (Number(item.hargaTotal) || 0), 0);
+  const lunas         = data.filter(item => {
     const p = Array.isArray(item.pembayaran) ? item.pembayaran : [];
     const bayar = p.reduce((a, b) => a + Number(b.nominal || 0), 0);
     return item.hargaTotal > 0 && bayar >= item.hargaTotal;
   }).length;
-  const sisaTagihan = Math.max(0, totalTagihan - totalTerbayar);
+  const sisaTagihan   = Math.max(0, totalTagihan - totalTerbayar);
 
   row.innerHTML = `
     <div class="summary-card sc-blue">
@@ -172,6 +175,9 @@ function renderSummary() {
       <div class="sum-label">Sisa Tagihan</div>
     </div>` : ''}
   `;
+
+  // Update hero banner setiap kali summary diupdate
+  if (typeof window.updateHeroBanner === 'function') window.updateHeroBanner();
 }
 
 // ================= VIEW IMAGE =================
@@ -186,11 +192,11 @@ function showDetail(docId) {
   const item = data.find(d => d.id === docId);
   if (!item) return;
 
-  const pembayaran = Array.isArray(item.pembayaran) ? item.pembayaran : [];
-  const totalBayar = pembayaran.reduce((a, b) => a + Number(b.nominal || 0), 0);
-  const hargaTotal = Number(item.hargaTotal) || 0;
-  const progress = hargaTotal > 0 ? Math.min(100, Math.round((totalBayar / hargaTotal) * 100)) : null;
-  const isLunas = hargaTotal > 0 && totalBayar >= hargaTotal;
+  const pembayaran  = Array.isArray(item.pembayaran) ? item.pembayaran : [];
+  const totalBayar  = pembayaran.reduce((a, b) => a + Number(b.nominal || 0), 0);
+  const hargaTotal  = Number(item.hargaTotal) || 0;
+  const progress    = hargaTotal > 0 ? Math.min(100, Math.round((totalBayar / hargaTotal) * 100)) : null;
+  const isLunas     = hargaTotal > 0 && totalBayar >= hargaTotal;
 
   document.getElementById("detailTitle").textContent = `📦 ${item.nama}`;
 
@@ -201,13 +207,18 @@ function showDetail(docId) {
       ${item.jumlahCicilan > 0 ? `<div class="detail-row"><span>Jumlah Cicilan</span><b>${item.jumlahCicilan}x</b></div>` : ''}
       ${item.jumlahCicilan > 0 && hargaTotal > 0 ? `<div class="detail-row"><span>Per Bulan</span><b>Rp ${formatRupiah(Math.round(hargaTotal / item.jumlahCicilan))}</b></div>` : ''}
       <div class="detail-row"><span>Total Terbayar</span><b>Rp ${formatRupiah(totalBayar)}</b></div>
-      ${hargaTotal > 0 ? `<div class="detail-row"><span>Status</span><b class="${isLunas ? 'lunas' : ''}">
-        ${isLunas ? '✅ LUNAS' : 'Rp ' + formatRupiah(hargaTotal - totalBayar) + ' lagi'}
-      </b></div>` : ''}
+      ${hargaTotal > 0 ? `
+      <div class="detail-row"><span>Status</span>
+        <b class="${isLunas ? 'lunas' : ''}">
+          ${isLunas ? '✅ LUNAS' : 'Rp ' + formatRupiah(hargaTotal - totalBayar) + ' lagi'}
+        </b>
+      </div>` : ''}
     </div>
     ${progress !== null ? `
-    <div class="progress-wrap" style="margin: 12px 0">
-      <div class="progress-bar"><div class="progress-fill ${isLunas ? 'lunas-fill' : ''}" style="width:${progress}%"></div></div>
+    <div class="progress-wrap" style="margin:12px 0">
+      <div class="progress-bar">
+        <div class="progress-fill ${isLunas ? 'lunas-fill' : ''}" style="width:${progress}%"></div>
+      </div>
       <span class="progress-pct">${progress}%</span>
     </div>` : ''}
     <div class="detail-pay-title">Riwayat Pembayaran (${pembayaran.length}x)</div>
@@ -225,8 +236,8 @@ function showDetail(docId) {
             <div class="detail-pay-nom">Rp ${formatRupiah(p.nominal)}</div>
           </div>
           ${p.bukti ? `<img src="${p.bukti}" class="detail-pay-img" onclick="viewImage('${p.bukti}')">` : ''}
-        </div>
-      `;
+          ${isAdmin ? `<button class="btn-hapus-bayar" onclick="deleteBayarFromDetail('${item.id}', ${i})">✕</button>` : ''}
+        </div>`;
     });
   }
 
@@ -251,7 +262,12 @@ function formatTgl(tgl) {
 }
 
 function escHtml(str) {
-  return String(str || "").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return String(str || "")
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // ================= MODAL HELPERS =================
@@ -265,7 +281,7 @@ function closeModal(id) {
   document.body.style.overflow = "";
 }
 
-// ================= TAMPIL FORM =================
+// ================= FORM SHOW/HIDE =================
 function showForm(type) {
   document.getElementById("formBaru").classList.add("hidden");
   document.getElementById("formBayar").classList.add("hidden");
@@ -285,10 +301,10 @@ function hideForm() {
   document.getElementById("formBayar").classList.add("hidden");
 }
 
-// ================= LOAD SELECT =================
+// ================= LOAD SELECT BARANG =================
 function loadSelectBarang() {
-  const select = document.getElementById("pilihBarang");
-  const prevVal = select.value;
+  const select   = document.getElementById("pilihBarang");
+  const prevVal  = select.value;
   select.innerHTML = "";
 
   if (data.length === 0) {
@@ -297,12 +313,11 @@ function loadSelectBarang() {
   }
 
   select.innerHTML = `<option value="">-- Pilih Barang --</option>`;
-
   data.forEach((item) => {
     const pembayaran = Array.isArray(item.pembayaran) ? item.pembayaran : [];
     const totalBayar = pembayaran.reduce((a, b) => a + Number(b.nominal || 0), 0);
-    const harga = Number(item.hargaTotal) || 0;
-    const label = harga > 0
+    const harga      = Number(item.hargaTotal) || 0;
+    const label      = harga > 0
       ? `${item.nama} (sisa Rp ${formatRupiah(Math.max(0, harga - totalBayar))})`
       : item.nama;
     select.innerHTML += `<option value="${item.id}">${label}</option>`;
@@ -313,68 +328,78 @@ function loadSelectBarang() {
   }
 }
 
-// ================= SIMPAN CICILAN BARU (Firestore) =================
+// ================= SIMPAN CICILAN BARU =================
 function saveCicilan() {
-  const nama = document.getElementById("namaBarangBaru").value.trim();
-  const hargaTotal = document.getElementById("hargaTotal").value;
+  const nama          = document.getElementById("namaBarangBaru").value.trim();
+  const hargaTotal    = document.getElementById("hargaTotal").value;
   const jumlahCicilan = document.getElementById("jumlahCicilan").value;
-  const mulai = document.getElementById("tglMulaiBaru").value;
+  const mulai         = document.getElementById("tglMulaiBaru").value;
 
   if (!nama || !mulai) {
-    showToast("⚠️ Data belum lengkap!", "error");
+    showToast("⚠️ Nama dan tanggal mulai wajib diisi!", "error");
     return;
   }
 
   const newItem = {
     id: Date.now().toString(),
     nama,
-    hargaTotal: Number(hargaTotal) || 0,
+    hargaTotal:    Number(hargaTotal) || 0,
     jumlahCicilan: Number(jumlahCicilan) || 0,
     mulai,
-    pembayaran: [],
-    createdAt: new Date().toISOString()
+    pembayaran:    [],
+    createdAt:     new Date().toISOString()
   };
 
   data.unshift(newItem);
   saveToLocal();
-
   clearFormBaru();
   hideForm();
   renderTable();
-  showToast("✅ Berhasil ditambah!");
+  showToast("✅ Cicilan berhasil ditambah!");
 }
 
-// ================= SIMPAN PEMBAYARAN (Firestore) =================
+// ================= SIMPAN PEMBAYARAN =================
 function saveBayar() {
-  const docId = document.getElementById("pilihBarang").value;
-  const tgl = document.getElementById("tglBayar").value;
+  const docId   = document.getElementById("pilihBarang").value;
+  const tgl     = document.getElementById("tglBayar").value;
   const nominal = document.getElementById("nominal").value;
-  const file = document.getElementById("bukti").files[0];
+  const file    = document.getElementById("bukti").files[0];
 
-  if (!docId || !tgl || nominal <= 0) {
-    showToast("⚠️ Data belum lengkap!", "error");
+  if (!docId) {
+    showToast("⚠️ Pilih barang terlebih dahulu!", "error");
+    return;
+  }
+  if (!tgl) {
+    showToast("⚠️ Tanggal bayar wajib diisi!", "error");
+    return;
+  }
+  if (!nominal || Number(nominal) <= 0) {
+    showToast("⚠️ Nominal harus lebih dari 0!", "error");
     return;
   }
 
   const item = data.find(d => d.id === docId);
-  if (!item) return;
+  if (!item) { showToast("⚠️ Barang tidak ditemukan!", "error"); return; }
 
   const doSave = (bukti) => {
+    if (!Array.isArray(item.pembayaran)) item.pembayaran = [];
     item.pembayaran.push({
       tgl,
       nominal: Number(nominal),
-      bukti: bukti || null
+      bukti:   bukti || null
     });
-
     saveToLocal();
     renderTable();
     clearFormBayar();
     hideForm();
-
-    showToast("✅ Pembayaran berhasil!");
+    showToast("✅ Pembayaran berhasil disimpan!");
   };
 
   if (file) {
+    if (file.size > 3 * 1024 * 1024) {
+      showToast("⚠️ Ukuran gambar maks 3MB!", "error");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => doSave(e.target.result);
     reader.readAsDataURL(file);
@@ -383,83 +408,96 @@ function saveBayar() {
   }
 }
 
-// ================= DELETE CICILAN (Firestore) =================
+// ================= DELETE CICILAN =================
 function deleteData(docId, nama) {
-  if (!confirm(`Hapus "${nama}"?`)) return;
-
+  if (!confirm(`Hapus cicilan "${nama}"?\nSemua riwayat pembayaran akan ikut terhapus.`)) return;
   data = data.filter(d => d.id !== docId);
   saveToLocal();
   renderTable();
-
   showToast("🗑️ Data dihapus");
 }
 
-// ================= DELETE BAYAR (Firestore) =================
+// ================= DELETE BAYAR =================
+function deleteBayar(docId, index) {
+  const item = data.find(d => d.id === docId);
+  if (!item) return;
+  if (!confirm("Hapus pembayaran ini?")) return;
+  item.pembayaran.splice(index, 1);
+  saveToLocal();
+  renderTable();
+  showToast("🗑️ Pembayaran dihapus");
+}
+
+// Hapus dari modal detail (lalu refresh modal)
+function deleteBayarFromDetail(docId, index) {
+  const item = data.find(d => d.id === docId);
+  if (!item) return;
+  if (!confirm("Hapus pembayaran ini?")) return;
+  item.pembayaran.splice(index, 1);
+  saveToLocal();
+  renderTable();
+  closeModal("detailModal");
+  showToast("🗑️ Pembayaran dihapus");
+}
+
+// ================= AUTH =================
 function checkLogin() {
-  const login = localStorage.getItem("isAdmin");
-  if (login === "true") {
+  if (localStorage.getItem("isAdmin") === "true") {
     isAdmin = true;
     document.getElementById("formMenu").classList.remove("hidden");
     logoutBtn.classList.remove("hidden");
     loginBtn.classList.add("hidden");
     document.getElementById("adminBadge").classList.remove("hidden");
+    if (typeof window.updateHeroBanner === 'function') window.updateHeroBanner();
   }
 }
 
-// ================= LOGIN =================
 function doLogin() {
   const pass = document.getElementById("password").value;
-
   if (pass === "admin123") {
     isAdmin = true;
     localStorage.setItem("isAdmin", "true");
-
     document.getElementById("formMenu").classList.remove("hidden");
     logoutBtn.classList.remove("hidden");
     loginBtn.classList.add("hidden");
     document.getElementById("adminBadge").classList.remove("hidden");
-
     closeModal("loginModal");
-    showToast("✅ Login berhasil!");
+    document.getElementById("password").value = "";
+    renderTable(); // re-render agar tombol hapus muncul
+    if (typeof window.updateHeroBanner === 'function') window.updateHeroBanner();
+    showToast("✅ Login berhasil! Selamat datang, Admin.");
   } else {
     showToast("❌ Password salah!", "error");
+    document.getElementById("password").value = "";
+    document.getElementById("password").focus();
   }
 }
 
-loginBtn.onclick = () => openModal("loginModal");
+loginBtn.onclick  = () => {
+  document.getElementById("password").value = "";
+  openModal("loginModal");
+  setTimeout(() => document.getElementById("password").focus(), 300);
+};
 
 logoutBtn.onclick = () => {
   isAdmin = false;
   localStorage.removeItem("isAdmin");
-
   document.getElementById("formMenu").classList.add("hidden");
   logoutBtn.classList.add("hidden");
   loginBtn.classList.remove("hidden");
   document.getElementById("adminBadge").classList.add("hidden");
-
+  hideForm();
   renderTable();
+  if (typeof window.updateHeroBanner === 'function') window.updateHeroBanner();
+  showToast("👋 Keluar dari mode admin");
 };
 
 // Klik luar modal = tutup
-window.onclick = (e) => {
-  if (e.target.id === "loginModal") closeModal("loginModal");
+window.addEventListener("click", (e) => {
+  if (e.target.id === "loginModal")  closeModal("loginModal");
   if (e.target.id === "detailModal") closeModal("detailModal");
-  if (e.target.id === "imgModal") closeModal("imgModal");
-};
-
-function deleteBayar(docId, index) {
-  const item = data.find(d => d.id === docId);
-  if (!item) return;
-
-  if (!confirm("Hapus pembayaran ini?")) return;
-
-  item.pembayaran.splice(index, 1);
-
-  saveToLocal();
-  renderTable();
-
-  showToast("🗑️ Pembayaran dihapus");
-}
+  if (e.target.id === "imgModal")    closeModal("imgModal");
+});
 
 // ================= TOAST =================
 function showToast(msg, type = "success") {
@@ -470,7 +508,7 @@ function showToast(msg, type = "success") {
     document.body.appendChild(toast);
   }
   toast.textContent = msg;
-  toast.className = `toast ${type} show`;
+  toast.className   = `toast ${type === "error" ? "error" : ""} show`;
   clearTimeout(toast._timer);
   toast._timer = setTimeout(() => toast.classList.remove("show"), 3500);
 }
@@ -480,14 +518,16 @@ function clearFormBaru() {
   document.getElementById("namaBarangBaru").value = "";
   document.getElementById("hargaTotal").value = "";
   document.getElementById("jumlahCicilan").value = "";
-  document.getElementById("tglMulaiBaru").value = "";
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("tglMulaiBaru").value = today;
   document.getElementById("previewCicilan").style.display = "none";
 }
 
 function clearFormBayar() {
   const select = document.getElementById("pilihBarang");
   if (select) select.value = "";
-  document.getElementById("tglBayar").value = "";
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("tglBayar").value = today;
   document.getElementById("nominal").value = "";
   const fileInput = document.getElementById("bukti");
   if (fileInput) fileInput.value = "";
@@ -497,26 +537,50 @@ function clearFormBayar() {
   if (label) label.style.display = "flex";
 }
 
+// ================= THEME =================
+function loadTheme() {
+  const saved = localStorage.getItem("theme");
+  const btn   = document.getElementById("toggleTheme");
+  if (saved === "light") {
+    document.body.classList.add("light");
+    if (btn) btn.textContent = "☀️";
+  } else {
+    document.body.classList.remove("light");
+    if (btn) btn.textContent = "🌙";
+  }
+}
+
+function toggleTheme() {
+  const isLight = document.body.classList.toggle("light");
+  localStorage.setItem("theme", isLight ? "light" : "dark");
+  const btn = document.getElementById("toggleTheme");
+  if (btn) btn.textContent = isLight ? "☀️" : "🌙";
+}
+
 // ================= INIT =================
 document.addEventListener("DOMContentLoaded", () => {
-
-  // Load data dari Firestore
-  loadDataLocal();
-  checkLogin();
-
-  // Set today as default date
-  const today = new Date().toISOString().split("T")[0];
+  // Atur tanggal default
+  const today    = new Date().toISOString().split("T")[0];
   const tglBayar = document.getElementById("tglBayar");
   const tglMulai = document.getElementById("tglMulaiBaru");
   if (tglBayar) tglBayar.value = today;
   if (tglMulai) tglMulai.value = today;
 
-  // Preview gambar saat pilih file
+  // Load tema
+  loadTheme();
+
+  // Bind tombol tema (override handler apapun yg ada dari HTML)
+  const btnTheme = document.getElementById("toggleTheme");
+  if (btnTheme) {
+    btnTheme.onclick = toggleTheme;
+  }
+
+  // Preview file gambar
   const buktiInput = document.getElementById("bukti");
   if (buktiInput) {
     buktiInput.addEventListener("change", function () {
-      const file = this.files[0];
-      const img = document.getElementById("previewImg");
+      const file  = this.files[0];
+      const img   = document.getElementById("previewImg");
       const label = document.querySelector(".file-upload-label");
 
       if (file && file.type.startsWith("image/")) {
@@ -527,8 +591,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const reader = new FileReader();
         reader.onload = (e) => {
-          img.src = e.target.result;
-          img.style.display = "block";
+          img.src   = e.target.result;
+          img.style.display  = "block";
           if (label) label.style.display = "none";
         };
         reader.readAsDataURL(file);
@@ -536,58 +600,34 @@ document.addEventListener("DOMContentLoaded", () => {
         showToast("⚠️ File harus berupa gambar!", "error");
         this.value = "";
       } else {
-        img.src = "";
-        img.style.display = "none";
+        img.src   = "";
+        img.style.display  = "none";
         if (label) label.style.display = "flex";
       }
     });
   }
 
-  // Preview cicilan per bulan
+  // Preview cicilan per bulan (live)
   const hargaInput = document.getElementById("hargaTotal");
-  const cicInput = document.getElementById("jumlahCicilan");
+  const cicInput   = document.getElementById("jumlahCicilan");
 
   function updatePreview() {
-    const harga = Number(hargaInput.value);
-    const jumlah = Number(cicInput.value);
-    const prev = document.getElementById("previewCicilan");
-    const amt = document.getElementById("previewAmount");
-    if (harga > 0 && jumlah > 0) {
+    const harga  = Number(hargaInput?.value);
+    const jumlah = Number(cicInput?.value);
+    const prev   = document.getElementById("previewCicilan");
+    const amt    = document.getElementById("previewAmount");
+    if (harga > 0 && jumlah > 0 && prev && amt) {
       prev.style.display = "block";
-      amt.textContent = `Rp ${formatRupiah(Math.round(harga / jumlah))}/bulan`;
-    } else {
+      amt.textContent    = `Rp ${formatRupiah(Math.round(harga / jumlah))}/bulan`;
+    } else if (prev) {
       prev.style.display = "none";
     }
   }
 
   if (hargaInput) hargaInput.addEventListener("input", updatePreview);
-  if (cicInput) cicInput.addEventListener("input", updatePreview);
+  if (cicInput)   cicInput.addEventListener("input", updatePreview);
 
-loadTheme();
-
-const btnTheme = document.getElementById("toggleTheme");
-if (btnTheme) {
-  btnTheme.onclick = toggleTheme;
-}
-
-
+  // Load data & cek status login
+  loadDataLocal();
+  checkLogin();
 });
-
-function toggleTheme() {
-  const isLight = document.body.classList.toggle("light");
-
-  localStorage.setItem("theme", isLight ? "light" : "dark");
-
-  const btn = document.getElementById("toggleTheme");
-  btn.textContent = isLight ? "☀️" : "🌙";
-}
-
-function loadTheme() {
-  const saved = localStorage.getItem("theme");
-
-  if (saved === "light") {
-    document.body.classList.add("light");
-    const btn = document.getElementById("toggleTheme");
-    if (btn) btn.textContent = "☀️";
-  }
-}

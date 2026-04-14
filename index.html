@@ -5,19 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cicilan Barang @benyoriki</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="favicon.png">
-  <!-- Font Awesome untuk ikon Instagram -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>
 
+  <!-- PARTICLES -->
+  <div class="particles" id="particles"></div>
+
+  <!-- HEADER -->
   <header>
     <div class="header-brand">
-      <div class="brand-icon">$</div>
+      <div class="brand-icon">💳</div>
       <div>
-        <div class="brand-title">Sistem Manajemen Cicilan 2026</div>
+        <div class="brand-title">Manajemen Cicilan 2026</div>
         <div class="brand-sub">Realtime Database</div>
         <small>
           <a href="https://www.instagram.com/benyoriki/" target="_blank" class="ig-link">
@@ -27,7 +30,7 @@
       </div>
     </div>
     <div class="header-actions">
-	<button id="toggleTheme" class="btn btn-outline">🌙</button>
+      <button id="toggleTheme" class="btn btn-outline" title="Ganti tema">🌙</button>
       <span id="adminBadge" class="admin-badge hidden">👤 Admin</span>
       <button id="loginBtn" class="btn btn-primary">🔐 Login</button>
       <button id="logoutBtn" class="btn btn-outline hidden">🚪 Keluar</button>
@@ -35,6 +38,22 @@
   </header>
 
   <div class="container">
+
+    <!-- HERO BANNER -->
+    <div id="heroBanner" class="hero-banner">
+      <div class="hero-content">
+        <div class="hero-badge">✨ Smart Finance Tracker</div>
+        <h1 class="hero-title">Pantau Cicilanmu<br><span class="hero-accent">dengan Mudah</span></h1>
+        <p class="hero-sub">Kelola semua cicilan barang dalam satu dashboard yang modern dan real-time.</p>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-card-float">
+          <div class="hcf-label">Total Aktif</div>
+          <div class="hcf-val" id="heroBannerVal">Rp 0</div>
+          <div class="hcf-bar"><div class="hcf-fill" id="heroBannerFill" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
 
     <!-- ADMIN PANEL -->
     <div id="formMenu" class="admin-panel hidden">
@@ -74,7 +93,7 @@
         <input type="date" id="tglMulaiBaru">
       </div>
       <div class="form-preview" id="previewCicilan" style="display:none">
-        <div class="preview-label">Cicilan per bulan:</div>
+        <div class="preview-label">Cicilan per bulan</div>
         <div class="preview-amount" id="previewAmount">Rp 0</div>
       </div>
       <button class="btn btn-save" onclick="saveCicilan()">💾 Simpan Cicilan</button>
@@ -151,9 +170,9 @@
       <h3>Login Admin</h3>
       <p class="modal-sub">Masukkan password untuk akses panel admin</p>
       <div class="form-group">
-        <input type="password" id="password" placeholder="admin123" onkeypress="if(event.key==='Enter') doLogin()">
+        <input type="password" id="password" placeholder="••••••••" onkeypress="if(event.key==='Enter') doLogin()">
       </div>
-      <button class="btn btn-save" id="btnLoginAksi" onclick="doLogin()">Masuk</button>
+      <button class="btn btn-save" id="btnLoginAksi" onclick="doLogin()">Masuk ke Panel Admin</button>
     </div>
   </div>
 
@@ -176,9 +195,103 @@
     </div>
   </div>
 
-  <!-- Firebase SDK v10 (modular compat) -->
+  <!-- UI EXTRAS: particles, ripple, observer, hero updater -->
+  <!-- Semua didefinisikan sebagai window.* agar bisa diakses app.js -->
+  <script>
+  // ===== PARTICLES =====
+  (function() {
+    var container = document.getElementById('particles');
+    if (!container) return;
+    var colors = [
+      'rgba(59,130,246,0.55)',
+      'rgba(6,182,212,0.45)',
+      'rgba(139,92,246,0.35)',
+      'rgba(16,185,129,0.4)'
+    ];
+    for (var i = 0; i < 18; i++) {
+      var p = document.createElement('div');
+      p.className = 'particle';
+      var size = Math.random() * 4 + 2;
+      p.style.cssText =
+        'width:' + size + 'px;' +
+        'height:' + size + 'px;' +
+        'left:' + (Math.random() * 100) + '%;' +
+        'background:' + colors[Math.floor(Math.random() * colors.length)] + ';' +
+        'animation-duration:' + (Math.random() * 20 + 15) + 's;' +
+        'animation-delay:' + (Math.random() * 15) + 's;';
+      container.appendChild(p);
+    }
+  })();
 
+  // ===== RIPPLE EFFECT =====
+  (function() {
+    var style = document.createElement('style');
+    style.textContent = '@keyframes rippleAnim{from{transform:scale(0);opacity:1}to{transform:scale(1);opacity:0}}';
+    document.head.appendChild(style);
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest('.btn-save, .btn-action');
+      if (!btn) return;
+      var ripple = document.createElement('span');
+      var rect = btn.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height) * 2;
+      ripple.style.cssText =
+        'position:absolute;border-radius:50%;pointer-events:none;z-index:10;' +
+        'background:rgba(255,255,255,0.22);' +
+        'width:' + size + 'px;height:' + size + 'px;' +
+        'left:' + (e.clientX - rect.left - size / 2) + 'px;' +
+        'top:' + (e.clientY - rect.top - size / 2) + 'px;' +
+        'animation:rippleAnim 0.6s ease forwards;';
+      btn.style.position = 'relative';
+      btn.style.overflow = 'hidden';
+      btn.appendChild(ripple);
+      setTimeout(function() { if (ripple.parentNode) ripple.remove(); }, 650);
+    });
+  })();
 
+  // ===== INTERSECTION OBSERVER =====
+  var _cardObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        _cardObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.06 });
+
+  // Dipanggil dari app.js setelah renderTable()
+  window.observeItems = function() {
+    document.querySelectorAll('.cicilan-item:not(.visible)').forEach(function(el) {
+      _cardObserver.observe(el);
+    });
+  };
+
+  // ===== HERO BANNER UPDATER =====
+  // Dipanggil dari app.js setelah renderSummary / login / logout
+  window.updateHeroBanner = function() {
+    var banner = document.getElementById('heroBanner');
+    if (!banner) return;
+
+    // Sembunyikan saat admin aktif
+    banner.style.display = (typeof isAdmin !== 'undefined' && isAdmin) ? 'none' : '';
+
+    // Hitung sisa tagihan dari data global
+    if (typeof data === 'undefined' || !Array.isArray(data)) return;
+    var totalTagihan = data.reduce(function(s, item) { return s + (Number(item.hargaTotal) || 0); }, 0);
+    var totalBayar = data.reduce(function(s, item) {
+      var p = Array.isArray(item.pembayaran) ? item.pembayaran : [];
+      return s + p.reduce(function(a, b) { return a + Number(b.nominal || 0); }, 0);
+    }, 0);
+    var sisa = Math.max(0, totalTagihan - totalBayar);
+    var pct  = totalTagihan > 0 ? Math.min(100, Math.round((totalBayar / totalTagihan) * 100)) : 0;
+
+    var valEl  = document.getElementById('heroBannerVal');
+    var fillEl = document.getElementById('heroBannerFill');
+    if (valEl)  valEl.textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(sisa);
+    if (fillEl) fillEl.style.width = pct + '%';
+  };
+  </script>
+
+  <!-- app.js dimuat SETELAH helper di atas agar semua fungsi sudah tersedia -->
   <script src="app.js"></script>
 </body>
 </html>
